@@ -26,8 +26,7 @@ class AutoHunterBot:
     def __init__(self):
         self.base_url = f"https://api.telegram.org/bot{BOT_TOKEN}"
         # Lista alternativa più stabile se quella principale dà errore
-        self.target_url = "https://raw.githubusercontent.com/MakeHumanCommunity/makehuman/master/data/cards_test.txt"
-        
+       self.target_url = "https://raw.githubusercontent.com/samsuldev/cc/main/CC.txt"
     def fetch_cards_from_web(self):
         """Scarica le carte direttamente dal web senza che tu carichi nulla"""
         try:
