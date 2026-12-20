@@ -8,8 +8,8 @@ import asyncio
 from telegram import Update
 from telegram.ext import ApplicationBuilder, ContextTypes, CommandHandler
 
-# --- CONFIGURAZIONE TELEGRAM ---
-BOT_TOKEN = "9122433147:AAG4EDooPUGAswped3CaYyI-2WzhCY" 
+# --- CONFIGURAZIONE TELEGRAM (AGGIORNATA) ---
+BOT_TOKEN = "9122433147:AAG4EDooIPUgAswped3CaYyIeNJ-m2WzhCY" 
 CHAT_ID = "9122433147" 
 
 # --- CONFIGURAZIONE STRIPE ---
