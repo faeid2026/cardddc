@@ -12,7 +12,7 @@ CHAT_ID = "9122433147"
 
 # --- CONFIGURAZIONE STRIPE (INSERISCI LA TUA API KEY QUI) ---
 # Vai su stripe.com -> Developers -> API Keys -> Copia la 'Secret Key' (sk_test_...)
-STRIPE_SECRET_KEY = "INSERISCI_QUI_LA_TUA_SK_TEST_KEY" 
+STRIPE_SECRET_KEY = sk_test_4eC39HqLyjWDarjtT1zdp7dc
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(message)s')
 logger = logging.getLogger(__name__)
