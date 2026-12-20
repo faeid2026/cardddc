@@ -1,0 +1,10 @@
+aiohttp>=3.9.0
+asyncio
+logging
+random
+datetime
+os
+fastapi
+uvicorn
+pydantic
+requests
